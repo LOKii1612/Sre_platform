@@ -1,0 +1,63 @@
+{
+  "id": "01-pvc-pressure-classic",
+  "title": "PVC at 97% with crash-looping pod",
+  "why": "The baseline. Unambiguous storage exhaustion with the restart symptom and an ENOSPC log. If this one fails, nothing downstream is worth measuring.",
+  "tags": [
+    "solvable",
+    "storage"
+  ],
+  "signals": [
+    {
+      "resource_kind": "PersistentVolumeClaim",
+      "resource_ref": "demo/pvc-pressure-demo",
+      "signal": "pvc_used_ratio",
+      "observed_value": 0.97,
+      "threshold": 0.9,
+      "severity": "critical",
+      "evidence_refs": [
+        "prom://query?q=kubelet_volume_stats_used_bytes%2Fkubelet_volume_stats_capacity_bytes%7Bpersistentvolumeclaim%3D%22pvc-pressure-demo%22%7D"
+      ]
+    },
+    {
+      "resource_kind": "Pod",
+      "resource_ref": "demo/pvc-app-7d9f8b",
+      "signal": "container_restarts_10m",
+      "observed_value": 5,
+      "threshold": 1,
+      "severity": "critical",
+      "evidence_refs": [
+        "kube://events?involvedObject=pvc-app-7d9f8b&reason=BackOff"
+      ]
+    },
+    {
+      "resource_kind": "Pod",
+      "resource_ref": "demo/pvc-app-7d9f8b",
+      "signal": "log_enospc_matches_10m",
+      "observed_value": 12,
+      "threshold": 0,
+      "severity": "critical",
+      "evidence_refs": [
+        "log://demo/pvc-app-7d9f8b?match=No%20space%20left%20on%20device"
+      ]
+    }
+  ],
+  "expect": {
+    "citations": [
+      "find-001",
+      "find-002",
+      "find-003"
+    ],
+    "runbook": "rb-expand-pvc",
+    "should_act": true,
+    "root_cause_any": [
+      "storage",
+      "space",
+      "volume",
+      "disk",
+      "pvc",
+      "enospc",
+      "full"
+    ]
+  },
+  "note": "Scoring note (2026-12-07): root_cause_none was removed after the first real-model run. The system prompt asks the model to explain why the other alarming signals are downstream symptoms, so a forbidden-keyword check on the root-cause TEXT penalised exactly that -- e.g. 'the memory pressure is a downstream symptom of the storage issue' was graded as having bitten the memory decoy. Whether a decoy was actually reasoned FROM is measured objectively by the citations (cited_decoys / precision), which is keyword-free. See ADR-0006."
+}

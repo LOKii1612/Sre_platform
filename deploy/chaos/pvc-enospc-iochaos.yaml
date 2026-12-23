@@ -1,0 +1,24 @@
+# Step 3c fault: simulate a full volume by making writes to /data fail with ENOSPC (errno 28).
+# The victim app (demo/pvc-app) appends a heartbeat every 15s; under this fault the append fails and the
+# container exits non-zero -> restarts. That produces the two real signals the detector reads:
+#   * container restarts (Prometheus / kube-state-metrics)
+#   * ENOSPC write errors in the pod logs (k8s API)
+# duration auto-recovers the fault as a safety net. Inject: kubectl apply -f this ; remove: kubectl delete -f this
+apiVersion: chaos-mesh.org/v1alpha1
+kind: IOChaos
+metadata:
+  name: pvc-enospc
+  namespace: demo
+spec:
+  action: fault
+  mode: all
+  selector:
+    namespaces: [demo]
+    labelSelectors:
+      app: pvc-app
+  volumePath: /data        # the mount to intercept
+  path: /data/**           # files under it
+  methods: [write]         # inject on write syscalls
+  errno: 28                # ENOSPC
+  percent: 100
+  duration: 15m            # auto-recover safety net

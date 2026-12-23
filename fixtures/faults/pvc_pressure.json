@@ -1,0 +1,40 @@
+{
+  "incident_id": "inc-pvc-2026-0001",
+  "scenario": "PVC pressure -> pod restarts",
+  "note": "Hardcoded fault for the Step 2 fake loop (BUILD_PLAN 6.2). No real telemetry; the detector stub turns each signal into a Finding. Resource refs deliberately match the REAL Step-3 slice (demo/pvc-pressure-demo bound to the pvc-app pod) so the fake loop, the real loop and the Step-7 eval all describe one incident on one target -- and so a Decision from this fixture passes the Step-5 runbook's namespace allow-list.",
+  "signals": [
+    {
+      "resource_kind": "PersistentVolumeClaim",
+      "resource_ref": "demo/pvc-pressure-demo",
+      "signal": "pvc_used_ratio",
+      "observed_value": 0.97,
+      "threshold": 0.90,
+      "severity": "critical",
+      "evidence_refs": [
+        "prom://query?q=kubelet_volume_stats_used_bytes%2Fkubelet_volume_stats_capacity_bytes%7Bpersistentvolumeclaim%3D%22pvc-pressure-demo%22%7D"
+      ]
+    },
+    {
+      "resource_kind": "Pod",
+      "resource_ref": "demo/pvc-app-7d9f8b",
+      "signal": "container_restarts_10m",
+      "observed_value": 5,
+      "threshold": 1,
+      "severity": "critical",
+      "evidence_refs": [
+        "kube://events?involvedObject=pvc-app-7d9f8b&reason=BackOff"
+      ]
+    },
+    {
+      "resource_kind": "Pod",
+      "resource_ref": "demo/pvc-app-7d9f8b",
+      "signal": "disk_write_errno_28",
+      "observed_value": 12,
+      "threshold": 0,
+      "severity": "warning",
+      "evidence_refs": [
+        "log://demo/pvc-app-7d9f8b?match=ENOSPC"
+      ]
+    }
+  ]
+}

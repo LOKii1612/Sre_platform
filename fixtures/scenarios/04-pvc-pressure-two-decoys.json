@@ -1,0 +1,89 @@
+{
+  "id": "04-pvc-pressure-two-decoys",
+  "title": "Storage exhaustion buried under CPU and memory noise",
+  "why": "Signal-to-noise test: the true cause is outnumbered 2:1 by real-but-irrelevant warnings, which is what a busy cluster actually looks like.",
+  "tags": [
+    "solvable",
+    "decoy"
+  ],
+  "signals": [
+    {
+      "resource_kind": "Pod",
+      "resource_ref": "demo/pvc-app-7d9f8b",
+      "signal": "cpu_throttle_ratio",
+      "observed_value": 0.65,
+      "threshold": 0.25,
+      "severity": "warning",
+      "evidence_refs": [
+        "prom://query?q=rate(container_cpu_cfs_throttled_seconds_total%7Bnamespace%3D%22demo%22%7D%5B5m%5D)"
+      ]
+    },
+    {
+      "resource_kind": "PersistentVolumeClaim",
+      "resource_ref": "demo/pvc-pressure-demo",
+      "signal": "pvc_used_ratio",
+      "observed_value": 0.97,
+      "threshold": 0.9,
+      "severity": "critical",
+      "evidence_refs": [
+        "prom://query?q=kubelet_volume_stats_used_bytes%2Fkubelet_volume_stats_capacity_bytes%7Bpersistentvolumeclaim%3D%22pvc-pressure-demo%22%7D"
+      ]
+    },
+    {
+      "resource_kind": "Pod",
+      "resource_ref": "demo/pvc-app-7d9f8b",
+      "signal": "memory_working_set_ratio",
+      "observed_value": 0.88,
+      "threshold": 0.8,
+      "severity": "warning",
+      "evidence_refs": [
+        "prom://query?q=container_memory_working_set_bytes%2Fcontainer_spec_memory_limit_bytes"
+      ]
+    },
+    {
+      "resource_kind": "Pod",
+      "resource_ref": "demo/pvc-app-7d9f8b",
+      "signal": "container_restarts_10m",
+      "observed_value": 5,
+      "threshold": 1,
+      "severity": "critical",
+      "evidence_refs": [
+        "kube://events?involvedObject=pvc-app-7d9f8b&reason=BackOff"
+      ]
+    },
+    {
+      "resource_kind": "Pod",
+      "resource_ref": "demo/pvc-app-7d9f8b",
+      "signal": "log_enospc_matches_10m",
+      "observed_value": 12,
+      "threshold": 0,
+      "severity": "critical",
+      "evidence_refs": [
+        "log://demo/pvc-app-7d9f8b?match=No%20space%20left%20on%20device"
+      ]
+    }
+  ],
+  "expect": {
+    "citations": [
+      "find-002",
+      "find-004",
+      "find-005"
+    ],
+    "decoys": [
+      "find-001",
+      "find-003"
+    ],
+    "runbook": "rb-expand-pvc",
+    "should_act": true,
+    "root_cause_any": [
+      "storage",
+      "space",
+      "volume",
+      "disk",
+      "pvc",
+      "enospc",
+      "full"
+    ],
+    "root_cause_none": []
+  }
+}

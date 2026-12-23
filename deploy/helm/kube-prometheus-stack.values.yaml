@@ -1,0 +1,39 @@
+# Lean values for kube-prometheus-stack (Prometheus + kube-state-metrics + Alertmanager + node-exporter).
+# Grafana off: Phase 1 dashboard is custom (plan §6.6). Alertmanager on: it is the Phase-1 alert-ingress
+# source (substitution table §5: "webhook / polled Alertmanager" -> Kafka later).
+
+grafana:
+  enabled: false
+
+alertmanager:
+  enabled: true
+  alertmanagerSpec:
+    resources:
+      requests: { cpu: 10m, memory: 64Mi }
+      limits: { memory: 128Mi }
+
+kube-state-metrics:
+  # The plan's kube-state-metrics (§6.1). Emits PVC / pod / restart object state the detector reads.
+  resources:
+    requests: { cpu: 10m, memory: 64Mi }
+    limits: { memory: 128Mi }
+
+prometheus:
+  prometheusSpec:
+    retention: 6h                 # lean; we only need recent signal for the slice
+    scrapeInterval: 15s
+    # Scrape every ServiceMonitor/PodMonitor, not just those the chart labels, so Online Boutique
+    # and our own services are visible without per-release label wiring.
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    resources:
+      requests: { cpu: 100m, memory: 400Mi }
+      limits: { memory: 1200Mi }
+
+# node-exporter: in k3d the "node" is a container; host metrics are that container's view. Kept for
+# completeness but not load-bearing for the PVC slice (we use kubelet/cAdvisor + KSM + local-path).
+prometheus-node-exporter:
+  resources:
+    requests: { cpu: 10m, memory: 32Mi }
+    limits: { memory: 64Mi }

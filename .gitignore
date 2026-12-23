@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+
+# Env / secrets
+.env
+*.local
+
+# OS / editor
+.DS_Store
+Thumbs.db
+
+# Kube / local cluster scratch (Phase 1, Step 1)
+kubeconfig
+*.kubeconfig
+
+# Execution audit trail (Step 5) — local run artifacts, not source
+var/

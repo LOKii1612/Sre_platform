@@ -1,0 +1,75 @@
+# PVC-pressure victim workload (BUILD_PLAN Step 3). A small app with a PVC on an EXPANDABLE
+# StorageClass (csi-hostpath-expandable, from deploy/apps/storageclass-expandable.yaml). Steady state: healthy (writes a tiny heartbeat). Under the Step-3c
+# fault the PVC is filled past threshold -> the heartbeat write fails with ENOSPC -> the container exits
+# non-zero -> restarts. That produces the two real signals the detector keys on:
+#   * pvc_used_ratio (kubelet_volume_stats_used_bytes / _capacity_bytes)  -> storage pressure
+#   * container restarts (kube_pod_container_status_restarts_total)        -> the symptom
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: demo
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pvc-pressure-demo
+  namespace: demo
+spec:
+  accessModes: ["ReadWriteOnce"]
+  # Step 5 needs a StorageClass with allowVolumeExpansion=true, or rb-expand-pvc can only ever refuse.
+  # NEITHER class minikube gives us has it: 'standard' (minikube-hostpath) does not, and the
+  # csi-hostpath-driver addon's own 'csi-hostpath-sc' ships with it unset -- verified live. So we
+  # declare our own class over the addon's CSI provisioner; see
+  # deploy/apps/storageclass-expandable.yaml for why patching the addon's class does not stick.
+  #
+  # FALLBACK: if the CSI driver destabilizes this host, set this back to 'standard' and re-run
+  # deploy/test-step5.ps1 -Recreate. Step 3 detection is unaffected (the fault is injected at the IO
+  # layer per ADR-0003, not by filling the volume), and Step 5 then demonstrates the refusal path:
+  # preconditions see allowVolumeExpansion=false and nothing runs. That is a real safety demo.
+  #
+  # storageClassName is IMMUTABLE on a PVC -- switching it means delete + recreate the claim
+  # (deploy/test-step5.ps1 -Recreate does this).
+  storageClassName: csi-hostpath-expandable
+  resources:
+    requests:
+      storage: 128Mi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pvc-app
+  namespace: demo
+  labels: { app: pvc-app }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }           # RWO volume: don't run two pods at once
+  selector:
+    matchLabels: { app: pvc-app }
+  template:
+    metadata:
+      labels: { app: pvc-app }
+    spec:
+      containers:
+        - name: app
+          image: busybox:1.36
+          # Steady state: append a tiny heartbeat every 15s. If the write fails (disk full -> ENOSPC),
+          # exit non-zero so Kubernetes restarts the container (the real restart signal).
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              echo "starting pvc-app";
+              while true; do
+                echo "$(date -u) heartbeat" >> /data/health.log || { echo "write failed (ENOSPC?)"; exit 1; };
+                sleep 15;
+              done
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits: { memory: 64Mi }
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: pvc-pressure-demo

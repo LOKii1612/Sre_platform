@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sre-platform"
+version = "0.0.0"
+description = "Autonomous AI SRE & Incident Intelligence Platform (Phase 1: PVC-pressure vertical slice)"
+requires-python = ">=3.11"
+# networkx is core as of Step 4: the policy engine consumes a computed blast radius, and the
+# graph tests run offline, so it is not optional. Substitution pair (BUILD_PLAN 5): Neo4j.
+dependencies = ["networkx>=3.3"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+# The brain (Step 2+): LangGraph harness + Claude narrator. anthropic is only needed for the
+# real narrator (SRE_NARRATOR=claude); the stub path and tests need neither a key nor the SDK.
+agent = ["langgraph>=1.0", "anthropic>=0.75"]
+
+# src-layout: top-level packages (contracts, detectors, agent, runbooks, policy, topology)
+# live under src/.
+# This mirrors the path-scoped rules in .claude/rules/ (src/contracts/**, etc.).
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

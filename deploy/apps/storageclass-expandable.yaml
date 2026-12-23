@@ -1,0 +1,25 @@
+# The StorageClass Step 5 needs: same CSI driver as the addon's, but with expansion ALLOWED.
+#
+# Why we declare our own instead of using the addon's 'csi-hostpath-sc':
+#   * The csi-hostpath-driver addon ships 'csi-hostpath-sc' with allowVolumeExpansion UNSET (false),
+#     verified live on profile 'sre'. On that class rb-expand-pvc can only ever refuse.
+#   * That object is labelled addonmanager.kubernetes.io/mode=Reconcile, so minikube's addon manager
+#     reverts any patch to it. Flipping the flag in place does not survive.
+#   * So we add a second class over the SAME provisioner (hostpath.csi.k8s.io, whose
+#     csi-hostpath-resizer sidecar does the actual resize) and own the one field we need.
+#
+# NOT marked default: 'standard' stays the cluster default, so nothing else is affected. The demo PVC
+# names this class explicitly.
+#
+# Verified on this cluster: 128Mi -> 256Mi -> 512Mi observed in status.capacity. Expansion completes
+# in ~20s once a pod has the volume mounted; with NO pod mounted it parks at FileSystemResizePending
+# forever, because the hostpath driver needs node-side filesystem expansion. The demo always has
+# pvc-app mounted, and runbooks/pvc_expand.py verify() reports that condition if it sees it.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: csi-hostpath-expandable
+provisioner: hostpath.csi.k8s.io
+reclaimPolicy: Delete
+volumeBindingMode: Immediate
+allowVolumeExpansion: true

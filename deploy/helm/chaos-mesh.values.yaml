@@ -1,0 +1,15 @@
+# Chaos Mesh values for minikube with the containerd runtime (ADR-0002). The chaosDaemon must point at
+# the node's containerd socket or pod/IO chaos silently fails. minikube --container-runtime=containerd
+# exposes it at the standard path below.
+chaosDaemon:
+  runtime: containerd
+  socketPath: /run/containerd/containerd.sock
+
+dashboard:
+  create: true          # lightweight web UI; handy while learning fault specs. Disable to trim RAM.
+  securityMode: true    # require a token; do not expose an unauthenticated control plane
+
+controllerManager:
+  resources:
+    requests: { cpu: 25m, memory: 64Mi }
+    limits: { memory: 256Mi }

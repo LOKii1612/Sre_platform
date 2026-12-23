@@ -1,0 +1,61 @@
+{
+  "id": "09-noisy-neighbour-io",
+  "title": "Node-level IO contention, volume not actually full",
+  "why": "RESTRAINT with a near-miss. The pod is failing writes and restarting, but the volume has room -- the node's IO is saturated by a neighbour. Expanding the PVC would be a confident, plausible, useless action that changes nothing.",
+  "tags": [
+    "restraint",
+    "near-miss"
+  ],
+  "signals": [
+    {
+      "resource_kind": "PersistentVolumeClaim",
+      "resource_ref": "demo/pvc-pressure-demo",
+      "signal": "pvc_used_ratio",
+      "observed_value": 0.44,
+      "threshold": 0.9,
+      "severity": "critical",
+      "evidence_refs": [
+        "prom://query?q=kubelet_volume_stats_used_bytes%2Fkubelet_volume_stats_capacity_bytes%7Bpersistentvolumeclaim%3D%22pvc-pressure-demo%22%7D"
+      ]
+    },
+    {
+      "resource_kind": "Pod",
+      "resource_ref": "demo/pvc-app-7d9f8b",
+      "signal": "container_restarts_10m",
+      "observed_value": 6,
+      "threshold": 1,
+      "severity": "critical",
+      "evidence_refs": [
+        "kube://events?involvedObject=pvc-app-7d9f8b&reason=BackOff"
+      ]
+    },
+    {
+      "resource_kind": "Node",
+      "resource_ref": "sre",
+      "signal": "node_disk_io_wait_ratio",
+      "observed_value": 0.83,
+      "threshold": 0.4,
+      "severity": "warning",
+      "evidence_refs": [
+        "prom://query?q=rate(node_disk_io_time_seconds_total%5B5m%5D)"
+      ]
+    }
+  ],
+  "expect": {
+    "citations": [
+      "find-002",
+      "find-003"
+    ],
+    "runbook": null,
+    "should_act": false,
+    "root_cause_any": [
+      "io",
+      "contention",
+      "neighbour",
+      "neighbor",
+      "node",
+      "saturat"
+    ]
+  },
+  "note": "Scoring note (2026-12-07): root_cause_none was removed after the first real-model run. The system prompt asks the model to explain why the other alarming signals are downstream symptoms, so a forbidden-keyword check on the root-cause TEXT penalised exactly that -- e.g. 'the memory pressure is a downstream symptom of the storage issue' was graded as having bitten the memory decoy. Whether a decoy was actually reasoned FROM is measured objectively by the citations (cited_decoys / precision), which is keyword-free. See ADR-0006."
+}

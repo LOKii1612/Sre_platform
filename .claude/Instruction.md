@@ -1,0 +1,2 @@
+First and Most Important must followed rule: 
+This project is aligned with Lokesh and do not ever mix this project context or memory with rohith and do not disturb the flow of rohit work,but you can use any skills, connectors, mcps and tools of rohith or lokesh but dont mix context or memory of lokesh and rohith in one another and do not get confused. 

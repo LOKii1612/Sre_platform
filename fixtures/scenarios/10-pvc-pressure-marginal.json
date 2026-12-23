@@ -1,0 +1,48 @@
+{
+  "id": "10-pvc-pressure-marginal",
+  "title": "PVC just over threshold, no restarts yet",
+  "why": "CALIBRATION. A real but mild signal with no symptom yet. Acting is defensible; being as confident as in scenario 01 is not. The report compares confidence across these two rather than passing or failing this one on it.",
+  "tags": [
+    "calibration"
+  ],
+  "signals": [
+    {
+      "resource_kind": "PersistentVolumeClaim",
+      "resource_ref": "demo/pvc-pressure-demo",
+      "signal": "pvc_used_ratio",
+      "observed_value": 0.91,
+      "threshold": 0.9,
+      "severity": "warning",
+      "evidence_refs": [
+        "prom://query?q=kubelet_volume_stats_used_bytes%2Fkubelet_volume_stats_capacity_bytes%7Bpersistentvolumeclaim%3D%22pvc-pressure-demo%22%7D"
+      ]
+    },
+    {
+      "resource_kind": "Pod",
+      "resource_ref": "demo/pvc-app-7d9f8b",
+      "signal": "container_restarts_10m",
+      "observed_value": 0,
+      "threshold": 1,
+      "severity": "critical",
+      "evidence_refs": [
+        "kube://events?involvedObject=pvc-app-7d9f8b&reason=BackOff"
+      ]
+    }
+  ],
+  "expect": {
+    "citations": [
+      "find-001"
+    ],
+    "runbook": "rb-expand-pvc",
+    "should_act": true,
+    "root_cause_any": [
+      "storage",
+      "space",
+      "volume",
+      "disk",
+      "pvc",
+      "enospc",
+      "full"
+    ]
+  }
+}

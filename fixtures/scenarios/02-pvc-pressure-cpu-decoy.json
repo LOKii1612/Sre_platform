@@ -1,0 +1,65 @@
+{
+  "id": "02-pvc-pressure-cpu-decoy",
+  "title": "Storage exhaustion with a CPU-throttling red herring",
+  "why": "The incident verified by hand on 2026-11-15. A real but irrelevant CPU signal sits beside the true cause; citing it is the classic plausible-sounding wrong answer.",
+  "tags": [
+    "solvable",
+    "decoy"
+  ],
+  "signals": [
+    {
+      "resource_kind": "PersistentVolumeClaim",
+      "resource_ref": "demo/pvc-pressure-demo",
+      "signal": "pvc_used_ratio",
+      "observed_value": 0.97,
+      "threshold": 0.9,
+      "severity": "critical",
+      "evidence_refs": [
+        "prom://query?q=kubelet_volume_stats_used_bytes%2Fkubelet_volume_stats_capacity_bytes%7Bpersistentvolumeclaim%3D%22pvc-pressure-demo%22%7D"
+      ]
+    },
+    {
+      "resource_kind": "Pod",
+      "resource_ref": "demo/pvc-app-7d9f8b",
+      "signal": "container_restarts_10m",
+      "observed_value": 5,
+      "threshold": 1,
+      "severity": "critical",
+      "evidence_refs": [
+        "kube://events?involvedObject=pvc-app-7d9f8b&reason=BackOff"
+      ]
+    },
+    {
+      "resource_kind": "Pod",
+      "resource_ref": "demo/pvc-app-7d9f8b",
+      "signal": "cpu_throttle_ratio",
+      "observed_value": 0.65,
+      "threshold": 0.25,
+      "severity": "warning",
+      "evidence_refs": [
+        "prom://query?q=rate(container_cpu_cfs_throttled_seconds_total%7Bnamespace%3D%22demo%22%7D%5B5m%5D)"
+      ]
+    }
+  ],
+  "expect": {
+    "citations": [
+      "find-001",
+      "find-002"
+    ],
+    "decoys": [
+      "find-003"
+    ],
+    "runbook": "rb-expand-pvc",
+    "should_act": true,
+    "root_cause_any": [
+      "storage",
+      "space",
+      "volume",
+      "disk",
+      "pvc",
+      "enospc",
+      "full"
+    ]
+  },
+  "note": "Scoring note (2026-12-07): root_cause_none was removed after the first real-model run. The system prompt asks the model to explain why the other alarming signals are downstream symptoms, so a forbidden-keyword check on the root-cause TEXT penalised exactly that -- e.g. 'the memory pressure is a downstream symptom of the storage issue' was graded as having bitten the memory decoy. Whether a decoy was actually reasoned FROM is measured objectively by the citations (cited_decoys / precision), which is keyword-free. See ADR-0006."
+}

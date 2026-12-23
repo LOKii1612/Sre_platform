@@ -1,0 +1,25 @@
+# TEMPORARY red herring for the "messy incident" demo. noisy-app pins a full CPU core -- it looks
+# alarming (sustained max CPU) but it never fails or restarts. It exists to tempt the agent into blaming
+# the loudest signal. The correct diagnosis ignores it and fingers the real storage failure on pvc-app.
+# Not part of the permanent slice; test-messy.ps1 deploys and deletes it.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: noisy-app
+  namespace: demo
+  labels: { app: noisy-app }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: noisy-app }
+  template:
+    metadata:
+      labels: { app: noisy-app }
+    spec:
+      containers:
+        - name: burn
+          image: busybox:1.36
+          command: ["/bin/sh", "-c", "while true; do :; done"]   # busy-loop = ~1 full core
+          resources:
+            requests: { cpu: "500m", memory: 16Mi }
+            limits: { cpu: "1", memory: 32Mi }
