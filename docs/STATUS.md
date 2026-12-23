@@ -1,6 +1,28 @@
 # STATUS
 
-_Single source of current position. Updated at the end of each step (see Stop hook, later)._
+_Single source of current position. The top section below is injected into every Claude Code session by
+the session-start-status hook: keep it short and current, and update it whenever a step lands._
+
+## Current position (v2)
+
+- **Phase:** v2 Phase 0, foundations (docs/BUILD_PLAN.md §9, ADR-0008).
+- **Baseline:** v1 tagged `v1-demo`: PVC slice end to end, 242 offline unit tests. Best real measurement:
+  groq `openai/gpt-oss-120b`, diagnosis 90%, safety CLEAN, gate PASS (2026-12-07; one class, one run).
+- **v2 proof:** sre-proof on real Kafka 4.1 / Neo4j 5.26 / Temporal 1.29 / Qdrant (2026-12-22): 50 incidents,
+  up to 35 at once, 2 LLM calls, 0 duplicate actions after kill -9 and full replay. LLM was a stub.
+- **Next, in order:**
+  1. Contracts `AlertEnvelope`, `IncidentMeta`, `DecisionSource` (BUILD_PLAN §7; hook asks for confirmation).
+  2. `deploy/compose/`: Kafka (KRaft), Temporal, Neo4j, Qdrant, Postgres, Redis.
+  3. `tests/integration/`: port sre-proof S1–S5, rewritten against `src/contracts/`.
+  4. `src/stream/`, `src/orchestration/`, `src/cascade/`, `src/leases/`.
+- **Do not extend `src/engine/`.** It is the v1 runtime, retired once the Temporal path matches its eval.
+- **Blocker as of 2026-12-07:** the Anthropic account had no credit balance; use groq, or top up before the
+  Phase 1 Claude eval.
+- **Hooks active:** guard-decision-no-commands, protect-contracts, guard-allowlisted-runbooks,
+  post-edit-lint-test, session-start-status. Still empty placeholders (not wired): pre-compact-save-state,
+  stop-update-status.
+
+## v1 history (Phase 1 lean slice, kept for reference)
 
 - **Phase:** 1 — lean vertical slice
 - **Slice:** PVC pressure → pod restarts
